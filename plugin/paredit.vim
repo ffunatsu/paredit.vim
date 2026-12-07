@@ -1728,11 +1728,25 @@ function! PareditTranspose()
         " At first element: move to next element and try transposing with it
         let next_end = s:NextElement(1)
         if next_end == [0, 0]
-            call setpos('.', save_pos)
-            return
+            " Single element in form: move to enclosing opening paren and retry
+            normal! [(
+            if getpos('.') == save_pos
+                return
+            endif
+            let prev_start = s:PrevElement(0)
+            if prev_start == [0, 0]
+                let next_end = s:NextElement(1)
+                if next_end == [0, 0]
+                    call setpos('.', save_pos)
+                    return
+                endif
+                call setpos('.', [0, next_end[0], next_end[1], 0])
+                let prev_start = s:PrevElement(0)
+            endif
+        else
+            call setpos('.', [0, next_end[0], next_end[1], 0])
+            let prev_start = s:PrevElement(0)
         endif
-        call setpos('.', [0, next_end[0], next_end[1], 0])
-        let prev_start = s:PrevElement(0)
         if prev_start == [0, 0]
             call setpos('.', save_pos)
             return
@@ -1853,11 +1867,25 @@ function! PareditTranspose()
         " At first element: move to next element and try transposing with it
         let next_end = s:NextElement(1)
         if next_end == [0, 0]
-            call setpos('.', save_pos)
-            return
+            " Single element in form: move to enclosing opening paren and retry
+            normal! [(
+            if getpos('.') == save_pos
+                return
+            endif
+            let prev_start = s:PrevElement(0)
+            if prev_start == [0, 0]
+                let next_end = s:NextElement(1)
+                if next_end == [0, 0]
+                    call setpos('.', save_pos)
+                    return
+                endif
+                call setpos('.', [0, next_end[0], next_end[1], 0])
+                let prev_start = s:PrevElement(0)
+            endif
+        else
+            call setpos('.', [0, next_end[0], next_end[1], 0])
+            let prev_start = s:PrevElement(0)
         endif
-        call setpos('.', [0, next_end[0], next_end[1], 0])
-        let prev_start = s:PrevElement(0)
         if prev_start == [0, 0]
             call setpos('.', save_pos)
             return
