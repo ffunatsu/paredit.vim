@@ -150,6 +150,7 @@ function! PareditInitBuffer()
         execute 'nmap     <buffer> <silent> ' . g:paredit_leader.'<Up>    d[(,S'
         execute 'nmap     <buffer> <silent> ' . g:paredit_leader.'<Down>  d])%,S'
         call RepeatableNNoRemap(g:paredit_leader . 'I', ':<C-U>call PareditRaise()')
+        call RepeatableNNoRemap(g:paredit_leader . 'T', ':<C-U>call PareditTranspose()')
         if &ft =~ '.*\(clojure\|scheme\|racket\).*'
             inoremap <buffer> <expr>   [            PareditInsertOpening('[',']')
             inoremap <buffer> <silent> ]            <C-R>=(pumvisible() ? "\<lt>C-Y>" : "")<CR><C-O>:let save_ve=&ve<CR><C-O>:set ve=all<CR><C-O>:<C-U>call PareditInsertClosing('[',']')<CR><C-O>:let &ve=save_ve<CR>
@@ -1694,6 +1695,91 @@ function! PareditWrap( open, close )
     let &iskeyword = isk_save
 endfunction
 
+" Transpose: swap the previous s-expression with the current/next s-expression
+function! s:GetRegionText( l1, c1, l2, c2 )
+    if a:l1 == a:l2
+        return getline(a:l1)[a:c1 - 1 : a:c2 - 1]
+    endif
+    let lines = [getline(a:l1)[a:c1 - 1 :]]
+    if a:l2 - a:l1 > 1
+        let lines += getline(a:l1 + 1, a:l2 - 1)
+    endif
+    let lines += [getline(a:l2)[: a:c2 - 1]]
+    return join(lines, "\n")
+endfunction
+
+function! s:ReplaceRegion( l1, c1, l2, c2, text )
+    let prefix = a:c1 > 1 ? getline(a:l1)[: a:c1 - 2] : ''
+    let suffix = getline(a:l2)[a:c2 :]
+    let new_lines = split(prefix . a:text . suffix, "\n", 1)
+    call setline(a:l1, new_lines[0])
+    if a:l2 > a:l1
+        silent! execute (a:l1 + 1) . ',' . a:l2 . 'delete _'
+    endif
+    if len(new_lines) > 1
+        call append(a:l1, new_lines[1:])
+    endif
+endfunction
+
+function! PareditTranspose()
+    let save_pos = getpos('.')
+    let prev_start = s:PrevElement(0)
+    if prev_start == [0, 0]
+        " At first element: move to next element and try transposing with it
+        let next_end = s:NextElement(1)
+        if next_end == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        call setpos('.', [0, next_end[0], next_end[1], 0])
+        let prev_start = s:PrevElement(0)
+        if prev_start == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+    endif
+
+    let cur_end_after = s:NextElement(0)
+    if cur_end_after == [0, 0]
+        call setpos('.', save_pos)
+        return
+    endif
+
+    " Find end of sexp1 by moving to prev_start and calling NextElement(0)
+    call setpos('.', [0, prev_start[0], prev_start[1], 0])
+    let sexp1_end_after = s:NextElement(0)
+    if sexp1_end_after == [0, 0]
+        call setpos('.', save_pos)
+        return
+    endif
+
+    " Find start of sexp2 by moving to cur_end_after and calling PrevElement(0)
+    call setpos('.', [0, cur_end_after[0], cur_end_after[1], 0])
+    let sexp2_start = s:PrevElement(0)
+    if sexp2_start == [0, 0]
+        call setpos('.', save_pos)
+        return
+    endif
+
+    " Convert exclusive end positions to inclusive [line, col]
+    let [l1_s, c1_s] = prev_start
+    let [l1_e, c1_e] = [sexp1_end_after[0], sexp1_end_after[1] - 1]
+    let [l2_s, c2_s] = sexp2_start
+    let [l2_e, c2_e] = [cur_end_after[0], cur_end_after[1] - 1]
+
+    if l1_e > l2_s || (l1_e == l2_s && c1_e >= c2_s)
+        call setpos('.', save_pos)
+        return
+    endif
+
+    let sexp1 = s:GetRegionText(l1_s, c1_s, l1_e, c1_e)
+    let gap   = s:GetRegionText(l1_e, c1_e + 1, l2_s, c2_s - 1)
+    let sexp2 = s:GetRegionText(l2_s, c2_s, l2_e, c2_e)
+
+    call s:ReplaceRegion(l1_s, c1_s, l2_e, c2_e, sexp2 . gap . sexp1)
+    call setpos('.', [0, l2_s, c2_s, 0])
+endfunction
+
 " Splice current list into the containing list
 function! PareditSplice()
     if !g:paredit_mode
@@ -1732,6 +1818,91 @@ function! PareditRaise()
         normal! "0Pb
     endif
     let &iskeyword = isk_save
+endfunction
+
+" Transpose: swap the previous s-expression with the current/next s-expression
+function! s:GetRegionText( l1, c1, l2, c2 )
+    if a:l1 == a:l2
+        return getline(a:l1)[a:c1 - 1 : a:c2 - 1]
+    endif
+    let lines = [getline(a:l1)[a:c1 - 1 :]]
+    if a:l2 - a:l1 > 1
+        let lines += getline(a:l1 + 1, a:l2 - 1)
+    endif
+    let lines += [getline(a:l2)[: a:c2 - 1]]
+    return join(lines, "\n")
+endfunction
+
+function! s:ReplaceRegion( l1, c1, l2, c2, text )
+    let prefix = a:c1 > 1 ? getline(a:l1)[: a:c1 - 2] : ''
+    let suffix = getline(a:l2)[a:c2 :]
+    let new_lines = split(prefix . a:text . suffix, "\n", 1)
+    call setline(a:l1, new_lines[0])
+    if a:l2 > a:l1
+        silent! execute (a:l1 + 1) . ',' . a:l2 . 'delete _'
+    endif
+    if len(new_lines) > 1
+        call append(a:l1, new_lines[1:])
+    endif
+endfunction
+
+function! PareditTranspose()
+    let save_pos = getpos('.')
+    let prev_start = s:PrevElement(0)
+    if prev_start == [0, 0]
+        " At first element: move to next element and try transposing with it
+        let next_end = s:NextElement(1)
+        if next_end == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        call setpos('.', [0, next_end[0], next_end[1], 0])
+        let prev_start = s:PrevElement(0)
+        if prev_start == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+    endif
+
+    let cur_end_after = s:NextElement(0)
+    if cur_end_after == [0, 0]
+        call setpos('.', save_pos)
+        return
+    endif
+
+    " Find end of sexp1 by moving to prev_start and calling NextElement(0)
+    call setpos('.', [0, prev_start[0], prev_start[1], 0])
+    let sexp1_end_after = s:NextElement(0)
+    if sexp1_end_after == [0, 0]
+        call setpos('.', save_pos)
+        return
+    endif
+
+    " Find start of sexp2 by moving to cur_end_after and calling PrevElement(0)
+    call setpos('.', [0, cur_end_after[0], cur_end_after[1], 0])
+    let sexp2_start = s:PrevElement(0)
+    if sexp2_start == [0, 0]
+        call setpos('.', save_pos)
+        return
+    endif
+
+    " Convert exclusive end positions to inclusive [line, col]
+    let [l1_s, c1_s] = prev_start
+    let [l1_e, c1_e] = [sexp1_end_after[0], sexp1_end_after[1] - 1]
+    let [l2_s, c2_s] = sexp2_start
+    let [l2_e, c2_e] = [cur_end_after[0], cur_end_after[1] - 1]
+
+    if l1_e > l2_s || (l1_e == l2_s && c1_e >= c2_s)
+        call setpos('.', save_pos)
+        return
+    endif
+
+    let sexp1 = s:GetRegionText(l1_s, c1_s, l1_e, c1_e)
+    let gap   = s:GetRegionText(l1_e, c1_e + 1, l2_s, c2_s - 1)
+    let sexp2 = s:GetRegionText(l2_s, c2_s, l2_e, c2_e)
+
+    call s:ReplaceRegion(l1_s, c1_s, l2_e, c2_e, sexp2 . gap . sexp1)
+    call setpos('.', [0, l2_s, c2_s, 0])
 endfunction
 
 " =====================================================================
