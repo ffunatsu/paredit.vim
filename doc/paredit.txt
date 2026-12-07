@@ -272,6 +272,9 @@ Normal Mode:
                        (aaa b|bb ccc)        --->    (bbb aaa ccc)
                        (aaa |(bbb ccc) ddd)  --->    ((bbb ccc) aaa ddd)
 
+    <Leader>n      Insert a newline after the current cursor position and
+                   enter insert mode with proper indentation.
+
     x  or  <Del>   When about to delete a (, ), [, ], or " and there are other
                    characters inside, then just skip it to the right. When
                    about to delete the closing part of the matched character
