@@ -1754,42 +1754,40 @@ function! PareditTranspose()
     endif
 
     if getline('.')[col('.') - 1] =~ b:any_opening_char
+        let [l2_s, c2_s] = [line('.'), col('.')]
         normal! %
-        let cur_end_after = [line('.'), col('.') + 1]
+        let [l2_e, c2_e] = [line('.'), col('.')]
     else
         let cur_end_after = s:NextElement(0)
-    endif
-    if cur_end_after == [0, 0]
-        call setpos('.', save_pos)
-        return
+        if cur_end_after == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        call setpos('.', [0, cur_end_after[0], cur_end_after[1], 0])
+        let sexp2_start = s:PrevElement(0)
+        if sexp2_start == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        let [l2_s, c2_s] = sexp2_start
+        let [l2_e, c2_e] = [cur_end_after[0], cur_end_after[1] - 1]
     endif
 
     " Find end of sexp1 by moving to prev_start and calling NextElement(0)
     call setpos('.', [0, prev_start[0], prev_start[1], 0])
     if getline('.')[col('.') - 1] =~ b:any_opening_char
         normal! %
-        let sexp1_end_after = [line('.'), col('.') + 1]
+        let [l1_e, c1_e] = [line('.'), col('.')]
     else
         let sexp1_end_after = s:NextElement(0)
-    endif
-    if sexp1_end_after == [0, 0]
-        call setpos('.', save_pos)
-        return
-    endif
-
-    " Find start of sexp2 by moving to cur_end_after and calling PrevElement(0)
-    call setpos('.', [0, cur_end_after[0], cur_end_after[1], 0])
-    let sexp2_start = s:PrevElement(0)
-    if sexp2_start == [0, 0]
-        call setpos('.', save_pos)
-        return
+        if sexp1_end_after == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        let [l1_e, c1_e] = [sexp1_end_after[0], sexp1_end_after[1] - 1]
     endif
 
-    " Convert exclusive end positions to inclusive [line, col]
     let [l1_s, c1_s] = prev_start
-    let [l1_e, c1_e] = [sexp1_end_after[0], sexp1_end_after[1] - 1]
-    let [l2_s, c2_s] = sexp2_start
-    let [l2_e, c2_e] = [cur_end_after[0], cur_end_after[1] - 1]
 
     if l1_e > l2_s || (l1_e == l2_s && c1_e >= c2_s)
         call setpos('.', save_pos)
@@ -1903,42 +1901,40 @@ function! PareditTranspose()
     endif
 
     if getline('.')[col('.') - 1] =~ b:any_opening_char
+        let [l2_s, c2_s] = [line('.'), col('.')]
         normal! %
-        let cur_end_after = [line('.'), col('.') + 1]
+        let [l2_e, c2_e] = [line('.'), col('.')]
     else
         let cur_end_after = s:NextElement(0)
-    endif
-    if cur_end_after == [0, 0]
-        call setpos('.', save_pos)
-        return
+        if cur_end_after == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        call setpos('.', [0, cur_end_after[0], cur_end_after[1], 0])
+        let sexp2_start = s:PrevElement(0)
+        if sexp2_start == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        let [l2_s, c2_s] = sexp2_start
+        let [l2_e, c2_e] = [cur_end_after[0], cur_end_after[1] - 1]
     endif
 
     " Find end of sexp1 by moving to prev_start and calling NextElement(0)
     call setpos('.', [0, prev_start[0], prev_start[1], 0])
     if getline('.')[col('.') - 1] =~ b:any_opening_char
         normal! %
-        let sexp1_end_after = [line('.'), col('.') + 1]
+        let [l1_e, c1_e] = [line('.'), col('.')]
     else
         let sexp1_end_after = s:NextElement(0)
-    endif
-    if sexp1_end_after == [0, 0]
-        call setpos('.', save_pos)
-        return
-    endif
-
-    " Find start of sexp2 by moving to cur_end_after and calling PrevElement(0)
-    call setpos('.', [0, cur_end_after[0], cur_end_after[1], 0])
-    let sexp2_start = s:PrevElement(0)
-    if sexp2_start == [0, 0]
-        call setpos('.', save_pos)
-        return
+        if sexp1_end_after == [0, 0]
+            call setpos('.', save_pos)
+            return
+        endif
+        let [l1_e, c1_e] = [sexp1_end_after[0], sexp1_end_after[1] - 1]
     endif
 
-    " Convert exclusive end positions to inclusive [line, col]
     let [l1_s, c1_s] = prev_start
-    let [l1_e, c1_e] = [sexp1_end_after[0], sexp1_end_after[1] - 1]
-    let [l2_s, c2_s] = sexp2_start
-    let [l2_e, c2_e] = [cur_end_after[0], cur_end_after[1] - 1]
 
     if l1_e > l2_s || (l1_e == l2_s && c1_e >= c2_s)
         call setpos('.', save_pos)
