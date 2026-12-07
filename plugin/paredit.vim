@@ -1753,7 +1753,12 @@ function! PareditTranspose()
         endif
     endif
 
-    let cur_end_after = s:NextElement(0)
+    if getline('.')[col('.') - 1] =~ b:any_opening_char
+        normal! %
+        let cur_end_after = [line('.'), col('.') + 1]
+    else
+        let cur_end_after = s:NextElement(0)
+    endif
     if cur_end_after == [0, 0]
         call setpos('.', save_pos)
         return
@@ -1761,7 +1766,12 @@ function! PareditTranspose()
 
     " Find end of sexp1 by moving to prev_start and calling NextElement(0)
     call setpos('.', [0, prev_start[0], prev_start[1], 0])
-    let sexp1_end_after = s:NextElement(0)
+    if getline('.')[col('.') - 1] =~ b:any_opening_char
+        normal! %
+        let sexp1_end_after = [line('.'), col('.') + 1]
+    else
+        let sexp1_end_after = s:NextElement(0)
+    endif
     if sexp1_end_after == [0, 0]
         call setpos('.', save_pos)
         return
@@ -1892,7 +1902,12 @@ function! PareditTranspose()
         endif
     endif
 
-    let cur_end_after = s:NextElement(0)
+    if getline('.')[col('.') - 1] =~ b:any_opening_char
+        normal! %
+        let cur_end_after = [line('.'), col('.') + 1]
+    else
+        let cur_end_after = s:NextElement(0)
+    endif
     if cur_end_after == [0, 0]
         call setpos('.', save_pos)
         return
@@ -1900,7 +1915,12 @@ function! PareditTranspose()
 
     " Find end of sexp1 by moving to prev_start and calling NextElement(0)
     call setpos('.', [0, prev_start[0], prev_start[1], 0])
-    let sexp1_end_after = s:NextElement(0)
+    if getline('.')[col('.') - 1] =~ b:any_opening_char
+        normal! %
+        let sexp1_end_after = [line('.'), col('.') + 1]
+    else
+        let sexp1_end_after = s:NextElement(0)
+    endif
     if sexp1_end_after == [0, 0]
         call setpos('.', save_pos)
         return
